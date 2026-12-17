@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-electron/
+release/
+.env
+.env.*
+*.pem
+*.pfx
+*.p12
+*.key
+*.log
+release-notes.md
+.private/
+.claude/
