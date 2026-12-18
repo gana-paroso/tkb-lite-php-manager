@@ -3,9 +3,9 @@
  * 작성일: 2026-12-15
  * 작성자: Claude
  */
-import { Bot, CheckCircle2, Code, Copy, Download, FileCog, FolderOpen, FolderSync, GitBranch, HardDrive, HardDriveDownload, Network, Plug, RefreshCw, Save, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { Bot, CheckCircle2, Code, Copy, Download, FileCog, FolderOpen, FolderSync, GitBranch, LogIn, HardDrive, HardDriveDownload, Network, Plug, RefreshCw, Save, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import type { PhpList, PhpRow, PublicSettings, StoreStatus } from '../../core/types';
+import type { GitStatus, PhpList, PhpRow, PublicSettings, StoreStatus } from '../../core/types';
 import { api, pick, type AppInfo } from '../api';
 import type { View } from '../App';
 import { Back, Err, Field, Mine, Pw, Section, Shared } from '../ui';
@@ -15,6 +15,9 @@ export function Settings(props: { status: StoreStatus; onStatus: (s: StoreStatus
   const [f, setF] = useState({ vscodePath: '', server: '', user: '', password: '', storePath: '', master: '', phpRoot: '', cacheDir: '', portFrom: '', portTo: '', tkbRepo: '' });
   const [app, setApp] = useState<AppInfo | null>(null);
   const [upd, setUpd] = useState('');
+  const [git, setGit] = useState<GitStatus | null>(null);
+  const [gitBusy, setGitBusy] = useState(false);
+  const [gitNote, setGitNote] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [php, setPhp] = useState<PhpList | null>(null);
@@ -31,6 +34,7 @@ export function Settings(props: { status: StoreStatus; onStatus: (s: StoreStatus
         ...x, vscodePath: s.vscodePath, server: s.nas.server, user: s.nas.user, storePath: s.storePath,
         cacheDir: s.cacheDir, portFrom: String(s.portFrom), portTo: String(s.portTo), tkbRepo: s.tkbRepo,
       }));
+      void checkGit(s.tkbRepo);
     });
     void api.mcpCommand().then(setMcpCmd);
     void window.pm.appInfo().then(setApp);
@@ -39,6 +43,21 @@ export function Settings(props: { status: StoreStatus; onStatus: (s: StoreStatus
   }, []);
 
   const loadPhp = async () => setPhp(await api.listPhp());
+
+  /** Git 설치·로그인 계정·저장소 접근 상태를 다시 조회한다 (입력 중인 주소 기준) */
+  async function checkGit(repo: string) {
+    setGitBusy(true);
+    try { setGit(await api.gitStatus(repo)); } catch (e) { setMsg({ ok: false, text: (e as Error).message }); } finally { setGitBusy(false); }
+  }
+
+  /** 새 cmd 창을 열어 GitHub 로그인을 진행한다 */
+  async function loginGit() {
+    setGitNote('');
+    try {
+      await api.gitLogin(f.tkbRepo);
+      setGitNote('열린 cmd 창과 브라우저에서 로그인을 진행하세요. 끝나면 [상태 확인]을 누르세요.');
+    } catch (e) { setMsg({ ok: false, text: (e as Error).message }); }
+  }
 
   /** 바뀐 NAS PHP 루트를 먼저 저장한 뒤 다시 탐색한다 */
   async function rescan() {
@@ -136,6 +155,18 @@ export function Settings(props: { status: StoreStatus; onStatus: (s: StoreStatus
             <input type="text" className="mono" value={f.tkbRepo} placeholder="https://github.com/…/….git" onChange={(e) => set({ tkbRepo: e.target.value })} />
           </Field>
           <p className="sub c12" style={{ margin: 0 }}>프로젝트 등록의 `TKB-lite 세팅`이 소스를 내려받는 저장소입니다. 비공개 저장소는 이 PC에 git과 GitHub 로그인이 필요합니다.</p>
+          <div className="c12" style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
+            <span>Git {!git ? '…' : git.state === 'no-git' ? <span className="st s-conf">미설치</span> : <span className="st s-new">설치됨 {git.version}</span>}</span>
+            <span>로그인 계정 {!git ? '…' : git.state === 'no-git' || git.state === 'no-gcm' ? <span className="st s-up">확인 불가</span>
+              : git.accounts.length ? <span className="st s-new mono">{git.accounts.join(', ')}</span> : <span className="st s-warn">없음</span>}</span>
+            <span>저장소 접근 {!git ? '…' : git.state === 'ok' ? <span className="st s-new">가능</span> : git.state === 'no-repo' ? <span className="st s-up">미확인</span> : <span className="st s-conf">불가</span>}</span>
+          </div>
+          {git && git.state !== 'ok' && <p className="sub c12" style={{ margin: 0 }}>{git.message}</p>}
+          {gitNote && <p className="sub c12" style={{ margin: 0 }}>{gitNote}</p>}
+          <div className="c12" style={{ display: 'flex', gap: 8 }}>
+            <button disabled={gitBusy} onClick={() => void checkGit(f.tkbRepo)}><RefreshCw /> {gitBusy ? '확인하는 중…' : '상태 확인'}</button>
+            <button disabled={!f.tkbRepo.trim() || git?.state === 'no-git'} onClick={() => void loginGit()}><LogIn /> 깃 로그인</button>
+          </div>
         </div>
       </Section>
 

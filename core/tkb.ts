@@ -11,7 +11,6 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { DbInfo, Project } from './types';
 
-/** 재사용 모듈 저장소. 시험에서는 로컬 저장소로 바꿔 쓴다 */
 /** 내려받을 저장소: 설정값(이 PC). PM_TKB_REPO는 자동 검증에서 임시 저장소를 쓰기 위한 재지정용 */
 export const tkbRepo = (configured: string): string => process.env.PM_TKB_REPO || configured.trim();
 

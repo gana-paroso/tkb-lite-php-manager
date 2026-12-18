@@ -108,6 +108,18 @@ export interface Settings {
   tkbRepo: string;
 }
 
+/** Git 상태: no-git 미설치, no-gcm 자격 증명 관리자 없음, no-repo 주소 없음/잘못됨, no-account 로그인 없음, denied 계정은 있으나 접근 불가, ok 접근 가능 */
+export type GitState = 'no-git' | 'no-gcm' | 'no-repo' | 'no-account' | 'denied' | 'ok';
+
+export interface GitStatus {
+  state: GitState;
+  /** git 버전 (미설치면 빈 문자열) */
+  version: string;
+  /** 로그인된 GitHub 계정 이름 (토큰은 읽지 않는다) */
+  accounts: string[];
+  message: string;
+}
+
 /** 화면에 내려보내는 설정 (비밀번호는 설정 여부만 노출) */
 export interface PublicSettings {
   storePath: string;

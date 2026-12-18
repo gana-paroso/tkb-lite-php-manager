@@ -21,8 +21,9 @@ import { connectSftp, localAbs, type Remote } from './sftp';
 import { applySelected, changesOf, compileExcludes, createBaselineStore, initialInfo, initialRun, pruneMissing, takeSnapshot, type Ctx } from './sync';
 import { createSettingsStore, type Vault } from './settings';
 import { Store, WrongPasswordError } from './store';
+import { gitLogin, gitStatus, SAFE_REPO } from './git';
 import { gitClone, installState, isEmptyDir, phpAtLeast, TKB_EXCLUDES, tkbRepo, tkbTarget } from './tkb';
-import type { InitialMode, LocalState, PhpList, Project, ProjectRow, PublicSettings, SettingsPatch, StoreStatus, SyncProgress, SyncResult, SyncState, TkbStatus } from './types';
+import type { GitStatus, InitialMode, LocalState, PhpList, Project, ProjectRow, PublicSettings, SettingsPatch, StoreStatus, SyncProgress, SyncResult, SyncState, TkbStatus } from './types';
 import { hasProdDb, hasSftp } from './types';
 
 /** 저장소 연결 입력값 */
@@ -248,7 +249,7 @@ export function createServices(dataDir: string, vault: Vault, connect: ConnectDb
         throw new Error('포트 대역은 1024~65535 사이의 숫자이고, 시작 포트가 끝 포트보다 클 수 없습니다.');
       }
       const tkbRepo = (patch.tkbRepo ?? cur.tkbRepo).trim();
-      if (tkbRepo && !/^https:\/\/\S+$/.test(tkbRepo)) throw new Error('TKB-lite 저장소 주소는 https:// 로 시작하는 git 주소여야 합니다.');
+      if (tkbRepo && !SAFE_REPO.test(tkbRepo)) throw new Error('TKB-lite 저장소 주소는 https:// 로 시작하는 git 주소여야 하고, & ^ % 같은 특수문자는 쓸 수 없습니다.');
       settings.save({
         ...cur,
         storePath: patch.storePath ?? cur.storePath,
@@ -400,6 +401,11 @@ export function createServices(dataDir: string, vault: Vault, connect: ConnectDb
     openVscode(id: string): void {
       openInVscode(settings.load().vscodePath, local.get(id).localPath);
     },
+
+    // ---- Git 상태·로그인 (설정 화면. repo는 입력 중인 주소) ----
+    gitStatus: (repo: string): Promise<GitStatus> => gitStatus(tkbRepo(repo)),
+    /** 새 cmd 창에서 GitHub 로그인을 진행한다 (창만 띄우고 바로 돌아온다) */
+    gitLogin: (repo: string): Promise<void> => gitLogin(tkbRepo(repo), join(dataDir, 'run')),
 
     // ---- TKB-lite 최초 세팅 ----
     /** 세팅 사전 검사. 하나라도 안 맞으면 이유를 담아 던진다 (저장 전에도 부른다) */
