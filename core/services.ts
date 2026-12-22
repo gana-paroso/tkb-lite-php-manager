@@ -570,6 +570,23 @@ export function createServices(dataDir: string, vault: Vault, connect: ConnectDb
     },
 
     /** 검증 후 저장. 작업자 이름과 시각을 기록한다 */
+    /**
+     * 메모만 저장한다. 메모는 팀이 함께 쓰는 정보라, 화면에서 보던 내용(base) 뒤에 누가 바꿨으면 덮어쓰지 않는다.
+     * 작성일: 2026-12-22
+     * 작성자: Claude
+     */
+    async saveMemo(id: string, memo: string, base: string): Promise<Project> {
+      const current = await requireStore().read(id);
+      if (!current) throw new Error('공유 저장소에서 프로젝트를 찾을 수 없습니다.');
+      if (current.archived) throw new Error('보관된 프로젝트입니다. 복원한 뒤 수정하세요.');
+      if (current.memo !== base) throw new Error('다른 담당자가 먼저 메모를 저장했습니다.');
+      const s = settings.load();
+      // 다른 항목은 지금 저장소에 있는 값을 그대로 둔다
+      const saved = await requireStore().save({ ...current, memo, updatedBy: s.userName, updatedAt: new Date().toISOString() });
+      log.info('메모 저장', { id, rev: saved.rev, by: s.userName });
+      return saved;
+    },
+
     async saveProject(p: Project): Promise<Project> {
       const err = validateProject(p);
       if (err) throw new Error(err);

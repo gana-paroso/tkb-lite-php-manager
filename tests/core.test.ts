@@ -47,6 +47,20 @@ describe('crypto', () => {
   });
 });
 
+describe('메모 저장', () => {
+  it('메모만 바꾸고, 그 사이 다른 사람이 바꾼 메모는 덮어쓰지 않는다', async () => {
+    const svc = createServices(join(tmp, 'pc'), vault);
+    await svc.createStore({ storePath: join(tmp, 'share'), nas: { server: '', user: '', password: '' }, masterPassword: 'm' });
+    const p = await svc.saveProject(sample(svc, { memo: '처음' }));
+    const a = await svc.saveMemo(p.id, 'A의 메모', '처음');
+    expect(a).toMatchObject({ memo: 'A의 메모', rev: p.rev + 1, name: p.name, sftp: p.sftp });
+    await expect(svc.saveMemo(p.id, 'B의 메모', '처음')).rejects.toThrow('먼저 메모를 저장');
+    expect((await svc.getProject(p.id))!.memo).toBe('A의 메모');
+    await svc.archiveProject(p.id);
+    await expect(svc.saveMemo(p.id, 'x', 'A의 메모')).rejects.toThrow('보관된');
+  });
+});
+
 describe('Store (공유 저장소)', () => {
   it('저장한 프로젝트를 읽고 목록에 나온다. 파일에는 평문이 없다', async () => {
     const root = join(tmp, 'share');

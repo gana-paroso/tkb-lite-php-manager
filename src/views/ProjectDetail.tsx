@@ -3,7 +3,7 @@
  * 작성일: 2026-12-15
  * 작성자: Claude
  */
-import { Archive, ArrowLeftRight, Code, Database, Info, LayoutList, Pencil, Play, Plug, Square, Terminal } from 'lucide-react';
+import { Archive, ArrowLeftRight, Code, Database, Info, LayoutList, Pencil, Play, Plug, Square, StickyNote, Terminal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { LocalState, Project } from '../../core/types';
 import { hasProdDb, hasSftp } from '../../core/types';
@@ -13,6 +13,7 @@ import { Back, Err } from '../ui';
 import { openUrl } from '../api';
 import { useRun } from '../useRun';
 import { DbTab } from './DbTab';
+import { MemoTab } from './MemoTab';
 import { RunTab } from './RunTab';
 import { SyncTab } from './SyncTab';
 import { TkbCard } from './TkbCard';
@@ -22,7 +23,7 @@ export function ProjectDetail(props: { id: string; go: (v: View) => void }) {
   const [l, setL] = useState<LocalState | null>(null);
   const [err, setErr] = useState('');
   const [runErr, setRunErr] = useState('');
-  const [tab, setTab] = useState<'ov' | 'run' | 'sync' | 'db'>('ov');
+  const [tab, setTab] = useState<'ov' | 'run' | 'sync' | 'db' | 'memo'>('ov');
   // 동기화 탭은 처음 열 때 만들고 이후에는 숨기기만 한다 (진행 중인 작업과 비교 결과를 유지하려고)
   const [syncOpened, setSyncOpened] = useState(false);
   const [dbOpened, setDbOpened] = useState(false);
@@ -90,6 +91,7 @@ export function ProjectDetail(props: { id: string; go: (v: View) => void }) {
         <div className={`tab ${tab === 'run' ? 'on' : ''}`} onClick={() => setTab('run')}><Terminal /> 구동</div>
         <div className={`tab ${tab === 'sync' ? 'on' : ''}`} onClick={() => { setTab('sync'); setSyncOpened(true); }}><ArrowLeftRight /> 동기화</div>
         <div className={`tab ${tab === 'db' ? 'on' : ''}`} onClick={() => { setTab('db'); setDbOpened(true); }}><Database /> DB</div>
+        <div className={`tab ${tab === 'memo' ? 'on' : ''}`} onClick={() => setTab('memo')}><StickyNote /> 메모</div>
       </div>
 
       <div hidden={tab !== 'run'}>
@@ -110,6 +112,11 @@ export function ProjectDetail(props: { id: string; go: (v: View) => void }) {
         </div>
       )}
 
+      {/* 탭을 옮겨도 쓰던 내용이 남도록 숨기기만 한다 */}
+      <div hidden={tab !== 'memo'}>
+        <MemoTab project={p} active={tab === 'memo'} onSaved={setP} />
+      </div>
+
       <div hidden={tab !== 'ov'}>
 
       {l.tkb && <TkbCard id={p.id} refresh={refresh} />}
@@ -119,7 +126,6 @@ export function ProjectDetail(props: { id: string; go: (v: View) => void }) {
           <div className="k">운영 도메인</div><div className="mono">{p.domain}</div>
           <div className="k">PHP 버전</div><div>{p.phpVersion || '-'}</div>
           <div className="k">로컬 작업폴더 <span className="dim">(이 PC)</span></div><div className="mono">{l.localPath || '-'}</div>
-          <div className="k">메모</div><div>{p.memo || '-'}</div>
         </div></div>
 
       <div className="sec"><h2><Plug /> 접속 정보 <span className="r">비밀번호는 표시하지 않습니다</span></h2>

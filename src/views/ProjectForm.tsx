@@ -117,7 +117,6 @@ export function ProjectForm(props: { id?: string; go: (v: View) => void }) {
         <div className="grid">
           <Field span={6} label="프로젝트명"><input type="text" value={p.name} onChange={(e) => up({ name: e.target.value })} /></Field>
           <Field span={6} label="운영서버 도메인"><input type="text" value={p.domain} onChange={(e) => up({ domain: e.target.value })} /></Field>
-          <Field label="메모"><textarea value={p.memo} onChange={(e) => up({ memo: e.target.value })} /></Field>
           <Field span={6} label="PHP 버전">
             <select className="mono" value={p.phpVersion} onChange={(e) => up({ phpVersion: e.target.value })}>
               <option value="">선택하세요</option>
