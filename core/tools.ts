@@ -59,7 +59,7 @@ export function createTools(svc: Services, opts: { waitMs?: number; pollMs?: num
   return {
     async list_projects() {
       const rows = (await svc.listRows()).filter((r) => r.status === 'ready' && !r.archived);
-      return rows.map((r) => ({ id: r.id, name: r.name, domain: r.domain, phpVersion: r.phpVersion, prodOnly: r.prodOnly }));
+      return rows.map((r) => ({ id: r.id, name: r.name, domains: r.domains, phpVersion: r.phpVersion, prodOnly: r.prodOnly }));
     },
 
     async get_project(args) {
@@ -70,7 +70,7 @@ export function createTools(svc: Services, opts: { waitMs?: number; pollMs?: num
       // Claude가 다루는 DB 하나만 알려 준다 (개발DB가 있으면 개발DB, 없으면 운영DB). 비밀번호는 제공하지 않는다
       const db = p.prodOnly || !p.devDb ? { target: 'prod', ...p.prodDb } : { target: 'dev', ...p.devDb };
       return {
-        id: p.id, name: p.name, domain: p.domain, memo: p.memo, phpVersion: p.phpVersion,
+        id: p.id, name: p.name, domains: p.domains, memo: p.memo, phpVersion: p.phpVersion,
         localPath: l.localPath, remoteRoot: p.remoteRoot, prodOnly: p.prodOnly,
         // 운영서버 정보가 없으면 null (이 프로젝트는 sftp_* 도구를 쓸 수 없다)
         sftp: p.sftp.host.trim() ? { host: p.sftp.host, port: p.sftp.port, user: p.sftp.user } : null,

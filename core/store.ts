@@ -1,5 +1,7 @@
 /**
- * NAS 공유 저장소. 프로젝트 1개 = 암호화 파일 1개(<ID>.pmproj), 저장소 메타 = store.json.
+ * NAS 공유 저장소. 프로젝트 1개 = JSON 파일 1개(<ID>.json), 저장소 메타 = store.json.
+ * 앱 없이도 복원할 수 있고 다른 프로그램이 읽을 수 있도록 평문으로 저장한다.
+ * 접속 비밀번호가 그대로 들어 있으므로 보호 수단은 NAS 폴더 권한이다.
  * 공유하는 정보는 프로젝트 정보와 NAS PHP 루트 경로뿐이다.
  * 작성일: 2026-12-15
  * 작성자: Claude
@@ -7,27 +9,14 @@
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { decrypt, deriveKey, encrypt, newSalt, type Envelope } from './crypto';
 import { ID_RE } from './local-state';
 import { log } from './log';
 import type { Project } from './types';
 
-/** 마스터 비밀번호 검증용 고정 문자열 */
-const VERIFIER_TEXT = 'php-manager-ok';
-
-/** store.json 내용. PHP 루트는 비밀이 아니므로 평문 */
+/** store.json 내용 */
 interface Meta {
-  v: 1;
-  salt: string;
-  verifier: Envelope;
+  v: 2;
   phpRoot: string;
-}
-
-export class WrongPasswordError extends Error {
-  constructor() {
-    super('마스터 비밀번호가 올바르지 않습니다.');
-    this.name = 'WrongPasswordError';
-  }
 }
 
 export class StoreConflictError extends Error {
@@ -43,43 +32,31 @@ const norm = (p: Project) => `${p.sftp.host.trim().toLowerCase()}|${p.sftp.user.
 export class Store {
   private constructor(
     private readonly root: string,
-    private readonly key: Buffer,
     private meta: Meta,
   ) {}
 
   /**
    * 새 저장소를 만든다. 이미 store.json이 있으면 거부한다(다른 팀의 저장소를 덮어쓰지 않기 위해).
    * @param root 저장소 폴더
-   * @param masterPassword 팀 공통 마스터 비밀번호
    */
-  static async create(root: string, masterPassword: string): Promise<Store> {
+  static async create(root: string): Promise<Store> {
     await mkdir(root, { recursive: true });
     if (existsSync(join(root, 'store.json'))) {
       throw new Error('이 폴더에는 이미 저장소가 있습니다. "기존 저장소 연결"을 사용하세요.');
     }
-    const salt = newSalt();
-    const key = deriveKey(masterPassword, salt);
-    const meta: Meta = { v: 1, salt, verifier: encrypt(key, VERIFIER_TEXT), phpRoot: '' };
+    const meta: Meta = { v: 2, phpRoot: '' };
     await writeFile(join(root, 'store.json'), JSON.stringify(meta, null, 2));
     log.info('공유 저장소 생성', { root });
-    return new Store(root, key, meta);
+    return new Store(root, meta);
   }
 
-  /**
-   * 기존 저장소를 연다. 검증용 암호문을 풀어 마스터 비밀번호가 맞는지 확인한다.
-   * @throws WrongPasswordError 비밀번호가 틀린 경우
-   */
-  static async open(root: string, masterPassword: string): Promise<Store> {
+  /** 기존 저장소를 연다. 암호화하던 이전 형식은 빈 목록으로 보이지 않도록 거부한다 */
+  static async open(root: string): Promise<Store> {
     const file = join(root, 'store.json');
     if (!existsSync(file)) throw new Error('저장소 폴더에 store.json이 없습니다. 경로를 확인하세요.');
     const meta = JSON.parse(await readFile(file, 'utf8')) as Meta;
-    const key = deriveKey(masterPassword, meta.salt);
-    try {
-      if (decrypt(key, meta.verifier).toString() !== VERIFIER_TEXT) throw new WrongPasswordError();
-    } catch {
-      throw new WrongPasswordError();
-    }
-    return new Store(root, key, meta);
+    if (meta.v !== 2) throw new Error('지원하지 않는 저장소 형식입니다. 이전(암호화) 형식은 변환해야 열 수 있습니다.');
+    return new Store(root, meta);
   }
 
   /** 팀 공유 NAS PHP 루트 경로 */
@@ -95,11 +72,12 @@ export class Store {
 
   private fileOf(id: string): string {
     if (!ID_RE.test(id)) throw new Error('잘못된 프로젝트 ID입니다.');
-    return join(this.root, `${id}.pmproj`);
+    return join(this.root, `${id}.json`);
   }
 
   private async readFile(file: string): Promise<Project> {
-    return JSON.parse(decrypt(this.key, JSON.parse(await readFile(file, 'utf8'))).toString()) as Project;
+    const p = JSON.parse(await readFile(file, 'utf8')) as Project;
+    return { ...p, domains: p.domains ?? [] };
   }
 
   /** 프로젝트 하나를 읽는다. 없으면 null */
@@ -112,7 +90,7 @@ export class Store {
   async list(): Promise<Project[]> {
     const out: Project[] = [];
     for (const name of await readdir(this.root)) {
-      if (!name.endsWith('.pmproj') || !ID_RE.test(name.slice(0, -7))) continue;
+      if (!name.endsWith('.json') || !ID_RE.test(name.slice(0, -5))) continue; // store.json은 ID 형식이 아니라 빠진다
       try {
         out.push(await this.readFile(join(this.root, name)));
       } catch (e) {
@@ -134,7 +112,7 @@ export class Store {
     if (p.rev !== (current ? current.rev : 0)) throw new StoreConflictError();
     const next: Project = { ...p, rev: p.rev + 1 };
     const tmp = `${file}.tmp`;
-    await writeFile(tmp, JSON.stringify(encrypt(this.key, JSON.stringify(next))));
+    await writeFile(tmp, JSON.stringify(next, null, 2));
     await rename(tmp, file); // 임시 파일에 쓴 뒤 교체해서 쓰다 끊겨도 기존 파일이 깨지지 않게 한다
     return next;
   }

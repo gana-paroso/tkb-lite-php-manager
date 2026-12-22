@@ -3,7 +3,7 @@
  * 작성일: 2026-12-15
  * 작성자: Claude
  */
-import { Archive, ArrowLeftRight, Code, Database, Info, LayoutList, Pencil, Play, Plug, Square, StickyNote, Terminal } from 'lucide-react';
+import { Archive, ArrowLeftRight, Code, Database, ExternalLink, Info, LayoutList, Pencil, Play, Plug, Square, StickyNote, Terminal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { LocalState, Project } from '../../core/types';
 import { hasProdDb, hasSftp } from '../../core/types';
@@ -52,7 +52,7 @@ export function ProjectDetail(props: { id: string; go: (v: View) => void }) {
         {back}
         <div className="head"><h1>{p.name} <span className="st s-up"><Archive /> 보관됨</span></h1>
           <div className="actions"><button className="pri" onClick={() => void doRestore()}>복원</button></div></div>
-        <p className="sub"><span className="mono">{p.domain}</span> · 보관 {p.updatedAt.slice(0, 10)} {p.updatedBy}</p>
+        <p className="sub"><span className="mono">{p.domains[0]?.url}</span> · 보관 {p.updatedAt.slice(0, 10)} {p.updatedBy}</p>
         <div className="note" style={{ margin: '12px 0' }}><Info /><span>보관된 프로젝트는 목록에서 숨겨지고 모든 담당자가 동기화·로컬 실행·Claude 연결을 쓸 수 없습니다. 접속 정보는 그대로 남아 있어 복원하면 바로 다시 쓸 수 있습니다.</span></div>
         <div className="sec"><h2><Info /> 완전 삭제</h2>
           <div style={{ padding: '12px 16px' }}>
@@ -81,7 +81,7 @@ export function ProjectDetail(props: { id: string; go: (v: View) => void }) {
         </div>
       </div>
       <p className="sub">
-        <span className="mono">{p.domain}</span> · 마지막 수정 {p.updatedAt.slice(0, 10)} {p.updatedBy}
+        <span className="mono">{p.domains[0]?.url}</span> · 마지막 수정 {p.updatedAt.slice(0, 10)} {p.updatedBy}
         {running[p.id] && <> · <span className="dot on" style={{ display: 'inline-block' }} /> 로컬 서버 실행 중 <a className="mono" style={{ color: 'var(--accent)', cursor: 'pointer' }} onClick={() => openUrl(`http://localhost:${running[p.id]}`)}>http://localhost:{running[p.id]}</a></>}
       </p>
       <Err msg={runErr} />
@@ -123,7 +123,16 @@ export function ProjectDetail(props: { id: string; go: (v: View) => void }) {
 
       <div className="sec"><h2><Info /> 기본 정보</h2>
         <div className="kv">
-          <div className="k">운영 도메인</div><div className="mono">{p.domain}</div>
+          <div className="k">운영 도메인</div>
+          <div>
+            {p.domains.length === 0 && '-'}
+            {p.domains.map((d, i) => (
+              <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 }}>
+                {d.label && <b>{d.label}</b>}<span className="mono">{d.url}</span>
+                <button onClick={() => openUrl(d.url)}><ExternalLink /> 바로가기</button>
+              </div>
+            ))}
+          </div>
           <div className="k">PHP 버전</div><div>{p.phpVersion || '-'}</div>
           <div className="k">로컬 작업폴더 <span className="dim">(이 PC)</span></div><div className="mono">{l.localPath || '-'}</div>
         </div></div>

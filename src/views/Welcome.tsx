@@ -19,8 +19,6 @@ function StoreCard(props: { kind: 'create' | 'connect'; onDone: (s: StoreStatus)
   const [path, setPath] = useState('');
   const [user, setUser] = useState('');
   const [pw, setPw] = useState('');
-  const [master, setMaster] = useState('');
-  const [master2, setMaster2] = useState('');
   const [test, setTest] = useState<Test>(idle);
   const [busy, setBusy] = useState(false);
 
@@ -39,13 +37,11 @@ function StoreCard(props: { kind: 'create' | 'connect'; onDone: (s: StoreStatus)
 
   async function run() {
     props.onErr('');
-    if (!master) return props.onErr('마스터 비밀번호를 입력하세요.');
-    if (create && master !== master2) return props.onErr('마스터 비밀번호 확인이 일치하지 않습니다.');
     setBusy(true);
     try {
       // 입력한 계정으로 연결한 경우에만 계정을 저장한다 (기존 Windows 연결을 쓰면 저장하지 않는다)
       const nas = test.viaLogin ? { server: '', user: user.trim(), password: pw } : { server: '', user: '', password: '' };
-      const input = { storePath: path.trim(), nas, masterPassword: master };
+      const input = { storePath: path.trim(), nas };
       const s = await (create ? api.createStore(input) : api.connectStore(input));
       if (s.state !== 'connected') return props.onErr(s.message || '저장소에 연결하지 못했습니다.');
       props.onDone(s);
@@ -71,9 +67,7 @@ function StoreCard(props: { kind: 'create' | 'connect'; onDone: (s: StoreStatus)
         {test.state === 'ok' && (
           <>
             <div className="note c12"><CheckCircle2 className="ok" /><span>{test.message}</span></div>
-            <Field label="마스터 비밀번호"><Pw value={master} onChange={setMaster} /></Field>
-            {create && <Field label="마스터 비밀번호 확인"><Pw value={master2} onChange={setMaster2} /></Field>}
-            {create && <div className="note c12" style={{ background: 'var(--warn-bg)', color: 'var(--warn)' }}><TriangleAlert /><span>마스터 비밀번호를 잃으면 복구할 수 없습니다. 안전한 곳에 따로 보관하세요.</span></div>}
+            {create && <div className="note c12" style={{ background: 'var(--warn-bg)', color: 'var(--warn)' }}><TriangleAlert /><span>SFTP·DB 비밀번호를 포함한 프로젝트 정보가 이 폴더에 암호화 없이 저장됩니다. 폴더 접근 권한을 담당자로 제한하세요.</span></div>}
             <div className="c12"><button className="pri" disabled={busy} onClick={run}>{create ? <><FolderPlus /> 저장소 만들기</> : <><Link /> 연결</>}</button></div>
           </>
         )}

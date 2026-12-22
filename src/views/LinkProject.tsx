@@ -44,7 +44,7 @@ export function LinkProject(props: { id: string; go: (v: View) => void }) {
         <>
           <Section icon={<FolderGit2 />} title={p.name} right={<>공유 정보 (읽기 전용) · 등록: {p.updatedBy}</>}>
             <div className="kv">
-              <div className="k">운영 도메인</div><div className="mono">{p.domain}</div>
+              <div className="k">운영 도메인</div><div className="mono">{p.domains.map((d) => d.url).join(', ') || '-'}</div>
               <div className="k">SFTP</div><div className="mono">{hasSftp(p) ? `${p.sftp.user}@${p.sftp.host}:${p.sftp.port} · ${p.remoteRoot}` : '없음 (로컬 전용)'}</div>
               <div className="k">PHP 버전</div><div>{p.phpVersion || '-'}</div>
             </div>

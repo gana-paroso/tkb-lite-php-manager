@@ -1,9 +1,9 @@
 /**
- * 프로젝트 등록/수정. 작업폴더만 이 PC 전용이고 나머지는 공유 저장소에 암호화되어 저장된다.
+ * 프로젝트 등록/수정. 작업폴더만 이 PC 전용이고 나머지는 공유 저장소에 저장된다.
  * 작성일: 2026-12-15
  * 작성자: Claude
  */
-import { Archive, Database, DatabaseZap, FolderOpen, Info, Save, Server, Unlink } from 'lucide-react';
+import { Archive, Database, DatabaseZap, FolderOpen, Info, Plus, Save, Server, Trash2, Unlink } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { DbInfo, Endpoint, PhpList, Project } from '../../core/types';
 import { api, openUrl, pick } from '../api';
@@ -41,6 +41,7 @@ export function ProjectForm(props: { id?: string; go: (v: View) => void }) {
 
   const up = (patch: Partial<Project>) => setP({ ...p, ...patch });
   const upEp = (k: 'sftp' | 'prodDb', patch: Partial<DbInfo>) => setP({ ...p, [k]: { ...p[k], ...patch } });
+  const upDomain = (i: number, patch: { label?: string; url?: string }) => up({ domains: p.domains.map((d, j) => (j === i ? { ...d, ...patch } : d)) });
   const upDev = (patch: Partial<DbInfo>) => setP({ ...p, devDb: { ...(p.devDb as DbInfo), ...patch } });
 
   async function save() {
@@ -110,13 +111,22 @@ export function ProjectForm(props: { id?: string; go: (v: View) => void }) {
           <button className="ghost danger" onClick={archive}><Archive /> 보관</button>
         </div>}
       </div>
-      <p className="sub">이 화면의 항목은 접속정보를 포함해 공유 저장소에 암호화되어 저장됩니다. 단, 로컬 작업폴더는 이 PC에만 저장됩니다.</p>
+      <p className="sub">이 화면의 항목은 접속정보를 포함해 공유 저장소에 저장됩니다(암호화하지 않음). 단, 로컬 작업폴더는 이 PC에만 저장됩니다.</p>
       <Err msg={err} />
 
       <Section icon={<Info />} title="기본 정보">
         <div className="grid">
           <Field span={6} label="프로젝트명"><input type="text" value={p.name} onChange={(e) => up({ name: e.target.value })} /></Field>
-          <Field span={6} label="운영서버 도메인"><input type="text" value={p.domain} onChange={(e) => up({ domain: e.target.value })} /></Field>
+          <Field label="운영서버 도메인">
+            {p.domains.map((d, i) => (
+              <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+                <input type="text" aria-label="도메인 이름" placeholder="이름 (예: 대표홈페이지)" style={{ width: 180 }} value={d.label} onChange={(e) => upDomain(i, { label: e.target.value })} />
+                <input type="text" aria-label="도메인 주소" className="mono" placeholder="https://" style={{ flex: 1 }} value={d.url} onChange={(e) => upDomain(i, { url: e.target.value })} />
+                <button title="도메인 삭제" onClick={() => up({ domains: p.domains.filter((_, j) => j !== i) })}><Trash2 /></button>
+              </div>
+            ))}
+            <button onClick={() => up({ domains: [...p.domains, { label: '', url: '' }] })}><Plus /> 도메인 추가</button>
+          </Field>
           <Field span={6} label="PHP 버전">
             <select className="mono" value={p.phpVersion} onChange={(e) => up({ phpVersion: e.target.value })}>
               <option value="">선택하세요</option>

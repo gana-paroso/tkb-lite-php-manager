@@ -322,7 +322,7 @@ describe('services 연결', () => {
 
   async function setup() {
     const svc = createServices(join(tmp, `pc-${Math.random().toString(36).slice(2)}`), vault);
-    await svc.createStore({ storePath: join(tmp, `share-${Math.random().toString(36).slice(2)}`), nas, masterPassword: 'm' });
+    await svc.createStore({ storePath: join(tmp, `share-${Math.random().toString(36).slice(2)}`), nas });
     const p = svc.newProject();
     const saved = await svc.saveProject({
       ...p, name: 'T', phpVersion: '8.3',
@@ -399,7 +399,7 @@ describe('services 연결', () => {
     expect((await svc.getProject(id))?.excludes).toEqual(['.git/**', '*.log']);
     // 다른 담당자의 PC: 같은 공유 저장소, 별도의 내 PC 데이터
     const other = createServices(join(tmp, `pc-${Math.random().toString(36).slice(2)}`), vault);
-    await other.connectStore({ storePath: (await svc.getSettings()).storePath, nas, masterPassword: 'm' });
+    await other.connectStore({ storePath: (await svc.getSettings()).storePath, nas });
     await other.setLocalPath(id, work);
     const st = await other.syncStatus(id);
     expect(st.excludes).toEqual(['.git/**', '*.log']);

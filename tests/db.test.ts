@@ -20,7 +20,7 @@ afterAll(() => rmSync(tmp, { recursive: true, force: true, maxRetries: 20, retry
 
 const info = (name: string, port = 3306): DbInfo => ({ host: '127.0.0.1', port, user: 'root', password: '', name });
 const project = (prodOnly: boolean, port = 3306): Project => ({
-  id: ID, rev: 1, name: 'T', domain: 'd', memo: '', phpVersion: '8.3', remoteRoot: '/www',
+  id: ID, rev: 1, name: 'T', domains: [{ label: '', url: 'd' }], memo: '', phpVersion: '8.3', remoteRoot: '/www',
   sftp: { host: 'h', port: 22, user: 'u', password: 'p' }, prodDb: info('pm_prod', port), prodOnly,
   devDb: prodOnly ? null : info('pm_dev', port), updatedBy: 'x', updatedAt: '',
 });

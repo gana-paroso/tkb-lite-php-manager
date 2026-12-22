@@ -20,7 +20,7 @@ import { createRunner } from './runner';
 import { connectSftp, localAbs, type Remote } from './sftp';
 import { applySelected, changesOf, compileExcludes, createBaselineStore, initialInfo, initialRun, pruneMissing, takeSnapshot, type Ctx } from './sync';
 import { createSettingsStore, type Vault } from './settings';
-import { Store, WrongPasswordError } from './store';
+import { Store } from './store';
 import { gitLogin, gitStatus, SAFE_REPO } from './git';
 import { gitClone, installState, isEmptyDir, phpAtLeast, TKB_EXCLUDES, tkbRepo, tkbTarget } from './tkb';
 import type { GitStatus, InitialMode, LocalState, PhpList, Project, ProjectRow, PublicSettings, SettingsPatch, StoreStatus, SyncProgress, SyncResult, SyncState, TkbStatus } from './types';
@@ -30,7 +30,6 @@ import { hasProdDb, hasSftp } from './types';
 export interface StoreInput {
   storePath: string;
   nas: { server: string; user: string; password: string };
-  masterPassword: string;
 }
 
 const validPort = (n: unknown) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 65535;
@@ -57,6 +56,12 @@ export function validateProject(p: Project): string | null {
   if (hasProdDb(p) && (!validPort(p.prodDb.port) || !p.prodDb.name.trim())) return '운영DB 정보(IP, 포트, DB 이름)를 확인하세요.';
   return null;
 }
+
+/** 주소가 빈 도메인은 버리고, http(s)가 없으면 https를 붙여 바로가기가 열리게 한다 */
+const cleanDomains = (list: Project['domains']) => list
+  .map((d) => ({ label: d.label.trim(), url: d.url.trim() }))
+  .filter((d) => d.url)
+  .map((d) => (/^https?:\/\//i.test(d.url) ? d : { ...d, url: `https://${d.url}` }));
 
 /**
  * 서비스 묶음을 만든다.
@@ -94,17 +99,16 @@ export function createServices(dataDir: string, vault: Vault, connect: ConnectDb
   async function unlock(): Promise<StoreStatus> {
     const s = settings.load();
     store = null;
-    if (!s.storePath || !s.masterPassword) {
+    if (!s.storePath) {
       return (status = { state: 'unconfigured', message: '', projectCount: 0 });
     }
     try {
       await login(s.nas, s.storePath);
       if (!(await pathReachable(s.storePath))) throw new Error('NAS에 연결할 수 없습니다. 네트워크와 NAS 계정을 확인하세요.');
-      store = await Store.open(s.storePath, s.masterPassword);
+      store = await Store.open(s.storePath);
       status = { state: 'connected', message: '', projectCount: (await store.list()).length };
     } catch (e) {
-      const wrong = e instanceof WrongPasswordError;
-      status = { state: wrong ? 'wrong-password' : 'unreachable', message: (e as Error).message, projectCount: 0 };
+      status = { state: 'unreachable', message: (e as Error).message, projectCount: 0 };
       log.warn('공유 저장소 연결 실패', { state: status.state, message: status.message });
     }
     return status;
@@ -207,7 +211,7 @@ export function createServices(dataDir: string, vault: Vault, connect: ConnectDb
     const cur = settings.load();
     // 계정이 있는데 서버 주소가 비어 있으면 경로에서 뽑아 설정 화면에 채운다
     const nas = input.nas.user && !input.nas.server ? { ...input.nas, server: serverOf(input.storePath) } : input.nas;
-    settings.save({ ...cur, storePath: input.storePath, nas, masterPassword: input.masterPassword });
+    settings.save({ ...cur, storePath: input.storePath, nas });
   }
 
   return {
@@ -220,7 +224,7 @@ export function createServices(dataDir: string, vault: Vault, connect: ConnectDb
      */
     mcpCommand(): string {
       const server = join(__dirname, '..', 'mcp', 'server.js');
-      return `claude mcp add --env ELECTRON_RUN_AS_NODE=1 php-manager -- "${process.execPath}" "${server}"`;
+      return `claude mcp add --scope user --env ELECTRON_RUN_AS_NODE=1 php-manager -- "${process.execPath}" "${server}"`;
     },
 
     // ---- 설정 ----
@@ -230,7 +234,6 @@ export function createServices(dataDir: string, vault: Vault, connect: ConnectDb
       return {
         storePath: s.storePath,
         nas: { server: s.nas.server, user: s.nas.user, hasPassword: !!s.nas.password },
-        hasMasterPassword: !!s.masterPassword,
         vscodePath: s.vscodePath,
         userName: s.userName,
         portFrom: s.portFrom,
@@ -258,7 +261,6 @@ export function createServices(dataDir: string, vault: Vault, connect: ConnectDb
           user: patch.nas?.user ?? cur.nas.user,
           password: patch.nas?.password || cur.nas.password,
         },
-        masterPassword: patch.masterPassword || cur.masterPassword,
         vscodePath: patch.vscodePath ?? cur.vscodePath,
         portFrom,
         portTo,
@@ -313,15 +315,15 @@ export function createServices(dataDir: string, vault: Vault, connect: ConnectDb
     /** 최초 실행: 새 저장소를 만든다 */
     async createStore(input: StoreInput): Promise<StoreStatus> {
       await login(input.nas, input.storePath);
-      await Store.create(input.storePath, input.masterPassword);
+      await Store.create(input.storePath);
       persist(input);
       return unlock();
     },
 
-    /** 최초 실행: 기존 저장소에 연결한다 (비밀번호가 맞아야 저장) */
+    /** 최초 실행: 기존 저장소에 연결한다 (열 수 있어야 저장) */
     async connectStore(input: StoreInput): Promise<StoreStatus> {
       await login(input.nas, input.storePath);
-      await Store.open(input.storePath, input.masterPassword); // 틀리면 여기서 예외, 설정은 저장하지 않음
+      await Store.open(input.storePath); // 저장소가 아니면 여기서 예외, 설정은 저장하지 않음
       persist(input);
       return unlock();
     },
@@ -526,13 +528,13 @@ export function createServices(dataDir: string, vault: Vault, connect: ConnectDb
       if (status.state !== 'connected' || !store) {
         return local.ids().flatMap((id) => {
           const c = local.get(id).cache;
-          return c && local.get(id).localPath ? [{ id, ...c, status: 'offline' as const, favorite: local.get(id).favorite, archived: false }] : [];
+          return c && local.get(id).localPath ? [{ id, ...c, domains: c.domains ?? [], status: 'offline' as const, favorite: local.get(id).favorite, archived: false }] : [];
         });
       }
       const projects = await store.list();
       const known = new Set(projects.map((p) => p.id));
       const rows: ProjectRow[] = projects.map((p) => {
-        const cache = { name: p.name, domain: p.domain, phpVersion: p.phpVersion, prodOnly: p.prodOnly };
+        const cache = { name: p.name, domains: p.domains.map((d) => d.url), phpVersion: p.phpVersion, prodOnly: p.prodOnly };
         let ready = false;
         let favorite = false;
         if (local.has(p.id)) {
@@ -546,8 +548,8 @@ export function createServices(dataDir: string, vault: Vault, connect: ConnectDb
       // 내 PC 기록은 있는데 공유에는 없는 프로젝트 → 누군가 삭제함
       for (const id of local.ids()) {
         if (known.has(id)) continue;
-        const c = local.get(id).cache ?? { name: id, domain: '', phpVersion: '', prodOnly: false };
-        rows.push({ id, ...c, status: 'gone', favorite: local.get(id).favorite, archived: false });
+        const c = local.get(id).cache ?? { name: id, domains: [], phpVersion: '', prodOnly: false };
+        rows.push({ id, ...c, domains: c.domains ?? [], status: 'gone', favorite: local.get(id).favorite, archived: false });
       }
       return rows;
     },
@@ -556,7 +558,7 @@ export function createServices(dataDir: string, vault: Vault, connect: ConnectDb
     newProject(): Project {
       const ep = (port: number) => ({ host: '', port, user: '', password: '' });
       return {
-        id: randomUUID(), rev: 0, name: '', domain: '', memo: '', phpVersion: '', remoteRoot: '/www', excludes: [...DEFAULT_EXCLUDES],
+        id: randomUUID(), rev: 0, name: '', domains: [{ label: '대표홈페이지', url: '' }], memo: '', phpVersion: '', remoteRoot: '/www', excludes: [...DEFAULT_EXCLUDES],
         sftp: ep(22), prodDb: { ...ep(3306), name: '' }, prodOnly: false, devDb: { ...ep(3306), name: '' },
         updatedBy: '', updatedAt: '',
       };
@@ -593,6 +595,7 @@ export function createServices(dataDir: string, vault: Vault, connect: ConnectDb
       const s = settings.load();
       const saved = await requireStore().save({
         ...p,
+        domains: cleanDomains(p.domains),
         devDb: p.prodOnly ? null : p.devDb,
         updatedBy: s.userName,
         updatedAt: new Date().toISOString(),

@@ -229,7 +229,7 @@ describe('services (M2)', () => {
     const phpRoot = join(tmp, 'nasphp');
     fakePhp(phpRoot, '8.1'); fakePhp(phpRoot, '5.4');
     const svc = createServices(join(tmp, 'pc'), vault);
-    await svc.createStore({ storePath: join(tmp, 'share'), nas, masterPassword: 'm' });
+    await svc.createStore({ storePath: join(tmp, 'share'), nas });
     await svc.setPhpRoot(phpRoot);
     let list = await svc.listPhp();
     expect(list.nasOk).toBe(true);
@@ -258,7 +258,7 @@ describe('services (M2)', () => {
     const phpRoot = join(tmp, 'nasphp');
     mkdirSync(phpRoot);
     const svc = createServices(join(tmp, 'pc'), vault);
-    await svc.createStore({ storePath: join(tmp, 'share'), nas, masterPassword: 'm' });
+    await svc.createStore({ storePath: join(tmp, 'share'), nas });
     await svc.setPhpRoot(phpRoot);
     const p = svc.newProject();
     const saved = await svc.saveProject({
@@ -285,7 +285,7 @@ describe('services (M2)', () => {
   // NAS(UNC)의 PHP는 확장 모듈을 못 불러오므로 "내려받기" 후에만 실행된다 (이 PC의 관리 공유로 NAS를 흉내)
   it.skipIf(!existsSync('\\\\127.0.0.1\\C$\\php\\8.3\\php.exe'))('내려받기 전에는 실행 불가, 내려받은 뒤에는 확장 모듈이 동작한다', async () => {
     const svc = createServices(join(tmp, 'pc'), vault);
-    await svc.createStore({ storePath: join(tmp, 'share'), nas, masterPassword: 'm' });
+    await svc.createStore({ storePath: join(tmp, 'share'), nas });
     await svc.setPhpRoot('\\\\127.0.0.1\\C$\\php');
     const saved = await svc.saveProject({
       ...svc.newProject(), name: 'T', phpVersion: '8.3',

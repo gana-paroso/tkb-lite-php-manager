@@ -102,7 +102,6 @@ export function Settings(props: { status: StoreStatus; onStatus: (s: StoreStatus
         portTo: Number(f.portTo),
         storePath: f.storePath,
         nas: { server: f.server, user: f.user, password: f.password },
-        masterPassword: f.master,
       });
       props.onStatus(s);
       if (s.state === 'connected') {
@@ -112,7 +111,7 @@ export function Settings(props: { status: StoreStatus; onStatus: (s: StoreStatus
         setMsg({ ok: false, text: `저장했지만 공유 저장소에 연결하지 못했습니다. ${s.message}` });
       }
       setCur(await api.getSettings());
-      setF((x) => ({ ...x, password: '', master: '' }));
+      setF((x) => ({ ...x, password: '' }));
       await loadPhp();
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message });
@@ -129,7 +128,7 @@ export function Settings(props: { status: StoreStatus; onStatus: (s: StoreStatus
   }
 
   const statusText = online ? <span className="ok"><CheckCircle2 style={{ verticalAlign: -3 }} /> 연결됨 · 프로젝트 {props.status.projectCount}개</span>
-    : <span style={{ color: 'var(--danger)' }}>{props.status.state === 'wrong-password' ? '마스터 비밀번호 불일치' : '연결 안 됨'}</span>;
+    : <span style={{ color: 'var(--danger)' }}>연결 안 됨</span>;
 
   return (
     <main>
@@ -191,10 +190,7 @@ export function Settings(props: { status: StoreStatus; onStatus: (s: StoreStatus
       <Section icon={<FolderSync />} title="공유 저장소" right={<Mine />}>
         <div className="grid">
           <Field label="저장소 폴더 (NAS)"><input type="text" className="mono" value={f.storePath} onChange={(e) => set({ storePath: e.target.value })} /></Field>
-          <Field label="마스터 비밀번호">
-            <Pw value={f.master} placeholder={cur.hasMasterPassword ? '(저장됨 · 변경 시에만 입력)' : ''} onChange={(v) => set({ master: v })} />
-          </Field>
-          <div className="note"><ShieldCheck /><span>프로젝트 정보(접속정보 포함)는 이 폴더에 암호화되어 저장됩니다. 마스터 비밀번호는 팀 공통이며 잃어버리면 복구할 수 없습니다.</span></div>
+          <div className="note"><ShieldCheck /><span>프로젝트 정보(SFTP·DB 비밀번호 포함)는 이 폴더에 프로젝트별 JSON 파일로 암호화 없이 저장됩니다. 폴더 접근 권한을 담당자로 제한하세요.</span></div>
         </div>
       </Section>
 
@@ -233,6 +229,17 @@ export function Settings(props: { status: StoreStatus; onStatus: (s: StoreStatus
             {copied && <span className="ok"><CheckCircle2 style={{ verticalAlign: -3 }} /> 복사했습니다</span>}
           </div>
           <div className="dim" style={{ marginTop: 10, fontSize: 12 }}>비밀번호는 Claude에게 전달되지 않습니다. 앱을 다른 폴더로 옮기거나 다시 설치하면 이 명령을 다시 실행해야 합니다. 설치된 경로는 이 PC에서만 유효합니다.</div>
+          <div style={{ marginTop: 14, borderTop: '1px solid var(--line)', paddingTop: 10, fontSize: 12.5 }}>
+            <b>사용 가이드</b>
+            <ol style={{ margin: '6px 0 0', paddingLeft: 20, lineHeight: 1.8 }}>
+              <li><b>명령 복사</b>를 누르고 터미널에서 실행합니다. VSCode 터미널(<span className="mono">Ctrl+`</span>)에서 실행해도 됩니다. <span className="mono">claude</span> 명령(Claude Code)이 설치되어 있어야 합니다.</li>
+              <li><span className="mono">--scope user</span>는 어느 작업폴더에서 열어도 연결되게 합니다.</li>
+              <li>Claude Code에서 <span className="mono">/mcp</span>를 입력해 <span className="mono">php-manager</span>가 연결되었는지 확인합니다. VSCode의 Claude Code 확장에서도 같습니다.</li>
+              <li>"already exists"가 나오면 <span className="mono">claude mcp remove php-manager</span>를 실행한 뒤 다시 등록합니다.</li>
+              <li>설치한 앱에서 명령을 복사하고, 사용하는 동안 앱을 켜 둡니다(트레이에 있으면 됩니다).</li>
+              <li>GitHub Copilot 등 VSCode 자체 MCP 기능에는 이 명령이 적용되지 않습니다.</li>
+            </ol>
+          </div>
         </div>
       </Section>
 

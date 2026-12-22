@@ -71,7 +71,8 @@ function register(services: Services): void {
   // 로컬 서버 주소(http://localhost:포트 와 그 아래 경로, 예: /install.php)만 기본 브라우저로 연다
   ipcMain.handle('openUrl', (_e, url: string) => {
     // PM_NO_OPEN은 자동 검증에서 실제 브라우저가 뜨지 않게 하는 용도
-    if (!process.env.PM_NO_OPEN && /^http:\/\/localhost:\d{1,5}(\/[\w\-./]*)?$/.test(url)) void shell.openExternal(url);
+    // 로컬 서버와 프로젝트 도메인 바로가기만 연다: http(s) 이외의 주소(file:, 실행 프로토콜 등)는 무시
+    if (!process.env.PM_NO_OPEN && /^https?:\/\//i.test(url) && URL.canParse(url)) void shell.openExternal(url);
   });
   // 버전 표시와 자동 업데이트
   ipcMain.handle('appInfo', () => ({ version: app.getVersion(), update: getUpdateState() }));

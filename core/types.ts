@@ -17,8 +17,15 @@ export interface DbInfo extends Endpoint {
   name: string;
 }
 
+/** 프로젝트의 도메인 하나 */
+export interface Domain {
+  /** 구분 이름 (예: "대표홈페이지") */
+  label: string;
+  url: string;
+}
+
 /**
- * 공유 프로젝트 정보. NAS 공유 저장소에 암호화되어 저장되는 유일한 프로젝트 데이터다.
+ * 공유 프로젝트 정보. NAS 공유 저장소에 JSON으로 저장되는 유일한 프로젝트 데이터다.
  * (작업폴더·자동승인·이력 등은 작업자 PC 전용이라 여기에 넣지 않는다.)
  */
 export interface Project {
@@ -27,7 +34,7 @@ export interface Project {
   /** 동시 저장 검사용 버전 번호. 저장할 때마다 1씩 증가 */
   rev: number;
   name: string;
-  domain: string;
+  domains: Domain[];
   memo: string;
   /** PHP 버전 라벨 (예: "8.1"). 실제 경로는 각 PC가 NAS PHP 루트에서 찾는다 */
   phpVersion: string;
@@ -56,7 +63,7 @@ export interface AutoApprove {
 /** 목록을 오프라인에서도 그리기 위한 프로젝트 요약 사본 */
 export interface NameCache {
   name: string;
-  domain: string;
+  domains: string[];
   phpVersion: string;
   prodOnly: boolean;
 }
@@ -96,7 +103,6 @@ export interface TkbStatus extends TkbRecord {
 export interface Settings {
   storePath: string;
   nas: { server: string; user: string; password: string };
-  masterPassword: string;
   vscodePath: string;
   userName: string;
   /** 로컬 서버 포트 대역 */
@@ -124,7 +130,6 @@ export interface GitStatus {
 export interface PublicSettings {
   storePath: string;
   nas: { server: string; user: string; hasPassword: boolean };
-  hasMasterPassword: boolean;
   vscodePath: string;
   userName: string;
   portFrom: number;
@@ -137,7 +142,6 @@ export interface PublicSettings {
 export interface SettingsPatch {
   storePath?: string;
   nas?: { server?: string; user?: string; password?: string };
-  masterPassword?: string;
   vscodePath?: string;
   portFrom?: number;
   portTo?: number;
@@ -145,7 +149,7 @@ export interface SettingsPatch {
   tkbRepo?: string;
 }
 
-export type StoreState = 'unconfigured' | 'connected' | 'unreachable' | 'wrong-password';
+export type StoreState = 'unconfigured' | 'connected' | 'unreachable';
 
 export interface StoreStatus {
   state: StoreState;
@@ -224,7 +228,7 @@ export interface SyncResult {
 export interface ProjectRow {
   id: string;
   name: string;
-  domain: string;
+  domains: string[];
   phpVersion: string;
   prodOnly: boolean;
   status: RowStatus;

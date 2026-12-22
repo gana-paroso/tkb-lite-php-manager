@@ -30,11 +30,11 @@ describe('NAS 계정 저장', () => {
     try {
       const s = createServices(d, { enc: (x) => x, dec: (x) => x });
       const store = join(d, 'share'); // 이 PC 폴더라 로그인은 시도되지 않는다
-      await s.createStore({ storePath: store, nas: { server: '', user: 'u', password: 'p' }, masterPassword: 'm' });
+      await s.createStore({ storePath: store, nas: { server: '', user: 'u', password: 'p' } });
       expect(s.getSettings().nas).toMatchObject({ server: '', user: 'u' }); // UNC가 아니면 서버 없음
       const d2 = mkdtempSync(join(tmpdir(), 'pm-nas3-'));
       const s2 = createServices(d2, { enc: (x) => x, dec: (x) => x });
-      await s2.connectStore({ storePath: store, nas: { server: '', user: '', password: '' }, masterPassword: 'm' });
+      await s2.connectStore({ storePath: store, nas: { server: '', user: '', password: '' } });
       expect(s2.getSettings().nas).toMatchObject({ server: '', user: '', hasPassword: false });
       rmSync(d2, { recursive: true, force: true });
     } finally { rmSync(d, { recursive: true, force: true }); }

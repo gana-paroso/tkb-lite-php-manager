@@ -103,7 +103,7 @@ describe('services: TKB-lite 세팅', () => {
   async function setup(phpVersion = '8.5.13') {
     const pc = join(tmp, `pc-${Math.random().toString(36).slice(2)}`);
     const svc = createServices(pc, vault, connect);
-    await svc.createStore({ storePath: join(tmp, `share-${Math.random().toString(36).slice(2)}`), nas, masterPassword: 'm' });
+    await svc.createStore({ storePath: join(tmp, `share-${Math.random().toString(36).slice(2)}`), nas });
     await svc.saveSettings({ tkbRepo: 'https://example.com/tkb.git' });  // 저장소 주소는 이 PC 설정 (실제 clone은 PM_TKB_REPO로 대체)
     const cache = join(pc, 'phpcache', '8.5.13');                         // 내려받은 PHP인 척
     mkdirSync(cache, { recursive: true });

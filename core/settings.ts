@@ -20,7 +20,6 @@ export interface Vault {
 interface Stored {
   storePath: string;
   nas: { server: string; user: string; passwordEnc: string };
-  masterPasswordEnc: string;
   vscodePath: string;
   userName: string;
   portFrom: number;
@@ -40,7 +39,6 @@ export function createSettingsStore(dir: string, vault: Vault) {
   const empty = (): Stored => ({
     storePath: '',
     nas: { server: '', user: '', passwordEnc: '' },
-    masterPasswordEnc: '',
     vscodePath: '',
     userName: userInfo().username, // 이력의 작업자 이름 기본값: Windows 계정명
     portFrom: 8001,
@@ -75,7 +73,6 @@ export function createSettingsStore(dir: string, vault: Vault) {
       return {
         storePath: s.storePath,
         nas: { server: s.nas.server, user: s.nas.user, password: open(s.nas.passwordEnc) },
-        masterPassword: open(s.masterPasswordEnc),
         vscodePath: s.vscodePath,
         userName: s.userName,
         portFrom: s.portFrom,
@@ -90,7 +87,6 @@ export function createSettingsStore(dir: string, vault: Vault) {
       const s: Stored = {
         storePath: v.storePath,
         nas: { server: v.nas.server, user: v.nas.user, passwordEnc: v.nas.password ? vault.enc(v.nas.password) : '' },
-        masterPasswordEnc: v.masterPassword ? vault.enc(v.masterPassword) : '',
         vscodePath: v.vscodePath,
         userName: v.userName,
         portFrom: v.portFrom,

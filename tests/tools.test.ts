@@ -43,10 +43,10 @@ beforeAll(async () => {
   mkdirSync(work);
   sftp = await startSftp(srvRoot, { user: 'u', password: 'SECRET-SFTP-PW' });
   svc = createServices(join(tmp, 'pc'), vault, fakeDb);
-  await svc.createStore({ storePath: join(tmp, 'share'), nas: { server: '', user: '', password: '' }, masterPassword: 'm' });
+  await svc.createStore({ storePath: join(tmp, 'share'), nas: { server: '', user: '', password: '' } });
   const p = svc.newProject();
   const saved = await svc.saveProject({
-    ...p, name: '테스트', domain: 'test.kr', phpVersion: '8.3', prodOnly: false,
+    ...p, name: '테스트', domains: [{ label: '', url: 'test.kr' }], phpVersion: '8.3', prodOnly: false,
     sftp: { host: '127.0.0.1', port: sftp.port, user: 'u', password: 'SECRET-SFTP-PW' },
     prodDb: { host: 'prod-host.example', port: 3306, user: 'produser', password: 'SECRET-PROD-PW', name: 'pm_prod' },
     devDb: { host: 'dev-host.example', port: 3306, user: 'devuser', password: 'SECRET-DEV-PW', name: 'pm_dev' },
@@ -61,7 +61,7 @@ afterAll(async () => { await sftp.close(); rmSync(tmp, { recursive: true, force:
 
 describe('도구: 조회', () => {
   it('list_projects: 이 PC에 연결된 프로젝트만', async () => {
-    expect(await call('list_projects')).toEqual([{ id: pid, name: '테스트', domain: 'test.kr', phpVersion: '8.3', prodOnly: false }]);
+    expect(await call('list_projects')).toEqual([{ id: pid, name: '테스트', domains: ['https://test.kr'], phpVersion: '8.3', prodOnly: false }]);
   });
 
   it('get_project: 작업폴더·대상 DB 1개·자동승인만 알려 주고 비밀번호와 다른 DB 정보는 싣지 않는다', async () => {
@@ -274,7 +274,7 @@ describe('MCP stdio 서버(브리지)', () => {
 describe('Claude 연결 명령', () => {
   it('실행 파일을 Node처럼 실행하는 등록 명령을 만든다', () => {
     const cmd = svc.mcpCommand();
-    expect(cmd.startsWith('claude mcp add --env ELECTRON_RUN_AS_NODE=1 php-manager -- ')).toBe(true);
+    expect(cmd.startsWith('claude mcp add --scope user --env ELECTRON_RUN_AS_NODE=1 php-manager -- ')).toBe(true);
     expect(cmd).toContain(`"${process.execPath}"`);
     expect(cmd).toMatch(/mcp[\\/]server\.js"$/);
   });

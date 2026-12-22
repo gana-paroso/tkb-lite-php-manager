@@ -38,7 +38,7 @@ export function ProjectList(props: { status: StoreStatus; onRetry: () => Promise
   const count = (f: Filter) => rows.filter((r) => inFilter(r, f)).length;
   // 즐겨찾기가 맨 위, 그 안에서 프로젝트명 가나다 순
   const shown = rows
-    .filter((r) => inFilter(r, filter) && (r.name + r.domain).toLowerCase().includes(q.toLowerCase()))
+    .filter((r) => inFilter(r, filter) && (r.name + r.domains.join(' ')).toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => Number(b.favorite) - Number(a.favorite) || a.name.localeCompare(b.name, 'ko'));
   const star = async (r: ProjectRow) => {
     setRows((cur) => cur.map((x) => (x.id === r.id ? { ...x, favorite: !r.favorite } : x))); // 바로 반영하고 저장은 뒤에서
@@ -63,7 +63,7 @@ export function ProjectList(props: { status: StoreStatus; onRetry: () => Promise
       ) : (
         <div className="strip warn">
           <WifiOff />
-          {status.state === 'wrong-password' ? '마스터 비밀번호가 맞지 않습니다. 설정에서 확인하세요.' : `공유 저장소에 연결할 수 없습니다. ${status.message}`}
+          공유 저장소에 연결할 수 없습니다. {status.message}
           이 PC에 설정된 프로젝트만 읽기 전용으로 표시합니다.
           <span style={{ marginLeft: 'auto' }}><button onClick={() => void props.onRetry()}><RefreshCw /> 다시 연결</button></span>
         </div>
@@ -90,7 +90,7 @@ export function ProjectList(props: { status: StoreStatus; onRetry: () => Promise
                   </button>
                 </td>
                 <td className="nm"><b>{r.name}</b></td>
-                <td className="mono">{r.domain}</td>
+                <td className="mono">{r.domains[0]}</td>
                 <td>{r.phpVersion}</td>
                 <td><span className={`badge ${r.prodOnly ? 'b-prod' : 'b-dev'}`} style={{ margin: 0 }}>{r.prodOnly ? '운영DB와 동일' : '개발DB'}</span></td>
                 <td>{stBadge(r)}</td>
