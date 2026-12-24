@@ -15,7 +15,8 @@ import { checkNow, getUpdateState, initUpdater, installUpdate, recheckIfStale } 
 // PM_DATA_DIR은 자동 검증(테스트)에서 실제 사용자 데이터를 건드리지 않기 위한 재지정용
 app.setPath('userData', process.env.PM_DATA_DIR ?? join(app.getPath('appData'), 'php-manager'));
 
-if (!app.requestSingleInstanceLock()) app.quit();
+// app.quit()은 비동기라 두 번째 실행도 ready까지 가서 창·트레이·API를 만든다(깜빡임, api.json 덮어쓰기). exit로 즉시 끝낸다
+if (!app.requestSingleInstanceLock()) app.exit(0);
 // 이미 트레이에 떠 있을 때 다시 실행하면 새 창 대신 기존 창을 보여준다
 app.on('second-instance', () => showWindow());
 
