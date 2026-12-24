@@ -42,7 +42,7 @@ function showWindow(): void {
 /** 작업 표시줄 트레이 아이콘: 클릭하면 열고, 우클릭 메뉴로 완전히 종료한다 */
 function createTray(): void {
   tray = new Tray(nativeImage.createFromDataURL(TRAY_ICON));
-  tray.setToolTip('tkb-lite-php manager');
+  tray.setToolTip('PHP Manager');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: '열기', click: showWindow },
     { type: 'separator' },
@@ -92,7 +92,7 @@ function createWindow(): void {
     minWidth: 900,
     minHeight: 600,
     backgroundColor: '#f3f3f3',
-    title: 'tkb-lite-php manager',
+    title: 'PHP Manager',
     webPreferences: {
       preload: join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -115,7 +115,7 @@ function createWindow(): void {
 app.whenReady().then(() => {
   initLog(join(app.getPath('userData'), 'logs'));
   if (!safeStorage.isEncryptionAvailable()) {
-    dialog.showErrorBox('tkb-lite-php manager', '이 PC에서 비밀번호 암호화(Windows 자격 증명)를 사용할 수 없습니다.');
+    dialog.showErrorBox('PHP Manager', '이 PC에서 비밀번호 암호화(Windows 자격 증명)를 사용할 수 없습니다.');
     app.quit();
     return;
   }

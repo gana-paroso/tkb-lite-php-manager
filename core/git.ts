@@ -74,7 +74,7 @@ export async function gitStatus(repo: string, r: Run = run, fallbacks: string[] 
 export function loginScript(gitExe: string, repo: string): string {
   if (!SAFE_REPO.test(repo)) throw new Error('저장소 주소에 사용할 수 없는 문자가 있습니다. https:// 로 시작하는 주소를 확인하세요.');
   return [
-    '@echo off', 'chcp 65001 >nul', 'title tkb-lite-php manager - Git 로그인',
+    '@echo off', 'chcp 65001 >nul', 'title PHP Manager - Git 로그인',
     `set "GIT=${gitExe}"`,
     'echo GitHub 로그인을 시작합니다. 브라우저 창이 열리면 저장소 접근 권한이 있는 계정으로 로그인하세요.', 'echo.',
     '"%GIT%" credential-manager github login --browser', 'echo.',
@@ -95,7 +95,7 @@ export function openCmdWindow(script: string, dir: string, opts: { keepOpen?: bo
   mkdirSync(dir, { recursive: true });
   const file = join(dir, 'git-login.cmd');
   writeFileSync(file, script, 'utf8');
-  const args = ['/d', '/c', 'start', 'tkb-lite-php manager', ...(opts.minimized ? ['/min'] : []), 'cmd.exe', opts.keepOpen === false ? '/c' : '/k', file];
+  const args = ['/d', '/c', 'start', 'PHP Manager', ...(opts.minimized ? ['/min'] : []), 'cmd.exe', opts.keepOpen === false ? '/c' : '/k', file];
   spawn('cmd.exe', args, { detached: true, stdio: 'ignore' }).unref();
   return file;
 }

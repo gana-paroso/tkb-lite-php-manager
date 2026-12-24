@@ -66,6 +66,7 @@
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
+      "shortcutName": "PHP Manager",
       "language": "1042"
     },
     "publish": [
